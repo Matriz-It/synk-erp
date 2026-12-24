@@ -209,9 +209,10 @@
   background: rgba(148, 163, 184, 0.4);
 }
 
+/* clip (e não hidden): hidden transforma o body em scroll container e quebra o position: sticky da sidebar */
 html,
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
 }
 

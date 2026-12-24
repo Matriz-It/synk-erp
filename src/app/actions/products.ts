@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { SESSION_EXPIRED_PATH } from '@/lib/session-cookies'
 import { apiGet, apiPatch, apiPost, apiPut, ApiError } from '@/lib/api'
 import type { Produto, Movimentacao, MovimentacaoGlobal, Componente } from '@/components/products/types'
 
@@ -10,7 +11,7 @@ interface ProductDetail extends Produto {
 }
 
 function handleAuthError(err: unknown): never {
-  if (err instanceof ApiError && err.status === 401) redirect('/login')
+  if (err instanceof ApiError && err.status === 401) redirect(SESSION_EXPIRED_PATH)
   throw err
 }
 

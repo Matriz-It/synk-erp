@@ -3,11 +3,12 @@
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChevronDown, ChevronLeft, ChevronsUpDown, LogOut } from "lucide-react"
+import { ChevronDown, ChevronLeft, LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { SynkLogo } from "@/components/synk-logo"
-import { NAVIGATION, type NavItem } from "@/components/dashboard/navigation"
+import { NAVIGATION, hasSegmentAccess, type NavItem } from "@/components/dashboard/navigation"
 import { logoutAction, type MeData } from "@/app/actions/auth"
+import { CompanySwitcher } from "@/components/dashboard/company-switcher"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 interface SidebarProps {
@@ -20,12 +21,6 @@ function initials(name: string) {
   return name.split(' ').slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase() || '??'
 }
 
-function formatCNPJ(raw: string | null): string {
-  if (!raw) return ''
-  const d = raw.replace(/\D/g, '').padStart(14, '0')
-  return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12, 14)}`
-}
-
 const ROLE_LABEL: Record<string, string> = {
   proprietario: 'Proprietário',
   admin: 'Administrador',
@@ -33,7 +28,6 @@ const ROLE_LABEL: Record<string, string> = {
   vendedor: 'Vendedor',
   user: 'Usuário',
 }
-const PLAN_LABEL: Record<string, string> = { pro: 'Plano Pro', business: 'Plano Business', personalizado: 'Personalizado' }
 
 export function Sidebar({ collapsed, onToggleCollapse, me }: SidebarProps) {
   return (
@@ -50,7 +44,7 @@ export function Sidebar({ collapsed, onToggleCollapse, me }: SidebarProps) {
           {NAVIGATION
             .filter((item) => !me?.tenant.billingBlocked || item.billingExempt)
             .filter((item) => !item.allowedRoles || item.allowedRoles.includes(me?.user.role ?? ''))
-            .filter((item) => !item.requiresSegment || me?.tenant.segmento === item.requiresSegment)
+            .filter((item) => hasSegmentAccess(item, me?.tenant.segmento ?? null))
             .map((item) => <SidebarItem key={item.href} item={item} collapsed={collapsed} />)}
         </ul>
       </nav>
@@ -67,28 +61,6 @@ function SidebarHeader({ collapsed, me }: { collapsed: boolean; me: MeData | nul
       </div>
       {!collapsed && <CompanySwitcher me={me} />}
     </div>
-  )
-}
-
-function CompanySwitcher({ me }: { me: MeData | null }) {
-  const tenantName = me?.tenant.name || 'Minha Empresa'
-  const cnpj = formatCNPJ(me?.tenant.document ?? null)
-  const plan = PLAN_LABEL[me?.tenant.plan ?? ''] ?? ''
-  const avatarLetters = initials(tenantName)
-
-  return (
-    <button type="button" className="group flex w-full items-center gap-2.5 rounded-md border border-[#1E293B] bg-[#1E293B]/50 p-2 text-left transition-colors hover:border-synk-indigo/40 hover:bg-[#1E293B]">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-synk-indigo text-[13px] font-bold text-white">
-        {avatarLetters}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-semibold text-white">{tenantName}</span>
-        <span className="block truncate text-[11px] text-[#94A3B8]">
-          {cnpj ? `CNPJ ${cnpj}` : plan}
-        </span>
-      </span>
-      <ChevronsUpDown className="size-4 shrink-0 text-[#64748B] group-hover:text-[#94A3B8]" strokeWidth={1.5} />
-    </button>
   )
 }
 

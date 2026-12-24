@@ -15,6 +15,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select"
 import { Progress } from "@/components/ui/progress"
+import { SEGMENTO_OPTIONS } from "@/lib/segments"
 
 type Step = 1 | 2
 
@@ -308,10 +309,9 @@ export function SignupFlow() {
                     <SelectValue placeholder="Selecione" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="comercio">Comércio</SelectItem>
-                    <SelectItem value="industria">Indústria</SelectItem>
-                    <SelectItem value="servicos">Serviços</SelectItem>
-                    <SelectItem value="outros">Outros</SelectItem>
+                    {SEGMENTO_OPTIONS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 {errors.segment && (

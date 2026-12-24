@@ -2,6 +2,7 @@
 
 import { apiGet, apiPatch, ApiError } from '@/lib/api'
 import { redirect } from 'next/navigation'
+import { SESSION_EXPIRED_PATH } from '@/lib/session-cookies'
 
 export interface TenantConfigData {
   id?: string
@@ -39,7 +40,7 @@ export interface TenantConfigData {
 }
 
 function handleAuth(err: unknown): never {
-  if (err instanceof ApiError && err.status === 401) redirect('/login')
+  if (err instanceof ApiError && err.status === 401) redirect(SESSION_EXPIRED_PATH)
   throw err
 }
 

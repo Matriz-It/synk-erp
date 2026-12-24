@@ -10,6 +10,7 @@ import {
   Receipt,
   type LucideIcon,
 } from "lucide-react"
+import { FULL_ACCESS_SEGMENTS } from "@/lib/segments"
 
 export interface NavSubItem {
   label: string
@@ -22,7 +23,10 @@ export interface NavItem {
   href: string
   icon: LucideIcon
   allowedRoles?: string[]
-  /** Só exibe o item se o segmento do tenant for igual (ex: 'servicos') */
+  /**
+   * Só exibe o item se o segmento do tenant for igual (ex: 'servicos').
+   * Segmentos de acesso total (FULL_ACCESS_SEGMENTS) sempre veem o item.
+   */
   requiresSegment?: string
   /** Continua visível mesmo com o acesso bloqueado por inadimplência (ver Sidebar) */
   billingExempt?: boolean
@@ -99,7 +103,15 @@ export const NAVIGATION: NavItem[] = [
     children: [
       { label: "Empresa", href: "/dashboard/configuracoes/empresa" },
       { label: "Equipe", href: "/dashboard/configuracoes/equipe" },
+      { label: "Integrações", href: "/dashboard/configuracoes/integracoes" },
       { label: "Plano", href: "/dashboard/configuracoes/plano" },
     ],
   },
 ]
+
+/** O item aparece para o segmento do tenant? */
+export function hasSegmentAccess(item: NavItem, segmento: string | null): boolean {
+  if (!item.requiresSegment) return true
+  if (segmento && FULL_ACCESS_SEGMENTS.includes(segmento)) return true
+  return segmento === item.requiresSegment
+}

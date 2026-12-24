@@ -1,0 +1,142 @@
+'use server'
+
+import { redirect } from 'next/navigation'
+import { SESSION_EXPIRED_PATH } from '@/lib/session-cookies'
+import { apiDelete, apiGet, apiPatch, apiPost, ApiError } from '@/lib/api'
+
+export type MarketplaceProvider = 'mercado_livre' | 'shopee' | 'tiktok_shop'
+export type IntegrationStatus = 'disconnected' | 'connected' | 'error'
+export type OrderStatus = 'pendente' | 'em_andamento' | 'entregue' | 'concluido'
+export type FreightModality = '0' | '1' | '2' | '3' | '4' | '9'
+export type LabelModel = 'etiqueta' | 'etiqueta_declaracao' | 'etiqueta_danfe' | 'etiqueta_danfe_declaracao'
+
+export interface IntegrationSettings {
+  // Estoque e preço
+  syncStock: boolean
+  stockSafetyMargin: number
+  syncPrices: boolean
+  priceAdjustmentPercent: number
+  // Pedidos
+  importOrders: boolean
+  importStatuses: string[]
+  closeOrder: boolean
+  orderStatusOnImport: OrderStatus | null
+  orderStatusOnInvoice: OrderStatus | null
+  considerShipping: boolean
+  shippingAsSurcharge: boolean
+  considerDiscounts: boolean
+  sellerUserId: string | null
+  // Financeiro
+  marketplaceCommissionPercent: number | null
+  deductFeesFromFinance: boolean
+  // Nota fiscal
+  autoIssueNfe: boolean
+  sendInvoiceToMarketplace: boolean
+  freightModality: FreightModality | null
+  // Expedição
+  carrier: string | null
+  defaultVolumes: number | null
+  labelModel: LabelModel
+  contentDeclaration: { tradeName: string | null; cnpj: string | null; cep: string | null }
+}
+
+export interface IntegrationAccount {
+  id: string
+  provider: MarketplaceProvider
+  description: string
+  active: boolean
+  status: IntegrationStatus
+  shopName: string | null
+  /** ID do vendedor/loja na plataforma ("Código da integração") */
+  externalShopId: string | null
+  settings: IntegrationSettings
+  connectedAt: string | null
+  lastSyncAt: string | null
+  lastError: string | null
+  createdAt: string
+}
+
+export interface MarketplaceCatalogEntry {
+  provider: MarketplaceProvider
+  name: string
+  orderStatuses: { value: string; label: string }[]
+  defaultImportStatuses: string[]
+}
+
+export interface IntegrationsData {
+  catalog: MarketplaceCatalogEntry[]
+  accounts: IntegrationAccount[]
+}
+
+export interface SaveIntegrationPayload {
+  description: string
+  active: boolean
+  settings: IntegrationSettings
+}
+
+type ActionError = { error: string }
+
+function toError(err: unknown, fallback: string): ActionError {
+  if (err instanceof ApiError && err.status === 401) redirect(SESSION_EXPIRED_PATH)
+  // 4xx e 501 (loja ainda sem conexão disponível) trazem mensagem para o usuário
+  if (err instanceof ApiError && (err.status < 500 || err.status === 501)) return { error: err.message }
+  return { error: fallback }
+}
+
+export async function listIntegrationsAction(): Promise<IntegrationsData> {
+  try {
+    return await apiGet<IntegrationsData>('/integrations')
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) redirect(SESSION_EXPIRED_PATH)
+    return { catalog: [], accounts: [] }
+  }
+}
+
+export async function createIntegrationAction(
+  provider: MarketplaceProvider,
+  payload: SaveIntegrationPayload,
+): Promise<IntegrationAccount | ActionError> {
+  try {
+    return await apiPost<IntegrationAccount>('/integrations', { provider, ...payload })
+  } catch (err) {
+    return toError(err, 'Erro ao criar a conta. Tente novamente.')
+  }
+}
+
+export async function updateIntegrationAction(
+  id: string,
+  payload: Partial<SaveIntegrationPayload>,
+): Promise<IntegrationAccount | ActionError> {
+  try {
+    return await apiPatch<IntegrationAccount>(`/integrations/${id}`, payload)
+  } catch (err) {
+    return toError(err, 'Erro ao salvar a conta. Tente novamente.')
+  }
+}
+
+export async function removeIntegrationAction(id: string): Promise<ActionError | undefined> {
+  try {
+    await apiDelete(`/integrations/${id}`)
+  } catch (err) {
+    return toError(err, 'Erro ao excluir a conta. Tente novamente.')
+  }
+}
+
+/** Inicia a conexão (OAuth). Por enquanto a API responde que ainda não está disponível. */
+export async function connectIntegrationAction(
+  id: string,
+): Promise<{ authorizationUrl: string } | ActionError> {
+  try {
+    return await apiPost<{ authorizationUrl: string }>(`/integrations/${id}/connect`, {})
+  } catch (err) {
+    return toError(err, 'Erro ao conectar a conta. Tente novamente.')
+  }
+}
+
+export async function disconnectIntegrationAction(id: string): Promise<IntegrationAccount | ActionError> {
+  try {
+    return await apiPost<IntegrationAccount>(`/integrations/${id}/disconnect`, {})
+  } catch (err) {
+    return toError(err, 'Erro ao desconectar a conta. Tente novamente.')
+  }
+}

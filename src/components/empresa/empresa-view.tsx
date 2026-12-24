@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { saveTenantConfigAction, type TenantConfigData } from '@/app/actions/tenant-config'
+import { SEGMENTO_OPTIONS } from '@/lib/segments'
 
 const UFs = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO']
 
@@ -21,12 +22,6 @@ const AMBIENTE_OPTIONS = [
   { value: 'producao',    label: 'Produção (real)' },
 ]
 
-const SEGMENTO_OPTIONS = [
-  { value: 'comercio',  label: 'Comércio' },
-  { value: 'industria', label: 'Indústria' },
-  { value: 'servicos',  label: 'Serviços' },
-  { value: 'outros',    label: 'Outros' },
-]
 
 function maskCNPJ(v: string) {
   const d = v.replace(/\D/g, '').slice(0, 14)

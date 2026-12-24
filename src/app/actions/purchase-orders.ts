@@ -1,12 +1,13 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { SESSION_EXPIRED_PATH } from '@/lib/session-cookies'
 import { apiDelete, apiGet, apiPatch, apiPost, ApiError } from '@/lib/api'
 import type { Pedido, PedidoItem, StatusPedido } from '@/components/orders/types'
 import type { OrderDetail } from './orders'
 
 function handleAuth(err: unknown): never {
-  if (err instanceof ApiError && err.status === 401) redirect('/login')
+  if (err instanceof ApiError && err.status === 401) redirect(SESSION_EXPIRED_PATH)
   throw err
 }
 

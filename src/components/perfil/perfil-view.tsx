@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { changePasswordAction, updateProfileAction } from '@/app/actions/profile'
 import { saveTenantConfigAction } from '@/app/actions/tenant-config'
 import type { MeData } from '@/app/actions/auth'
+import { SEGMENTO_LABEL, SEGMENTO_OPTIONS } from '@/lib/segments'
 
 const ROLE_LABEL: Record<string, string> = {
   proprietario: 'Proprietário',
@@ -316,16 +317,6 @@ const PLAN_LABEL: Record<string, string> = {
   enterprise: 'Enterprise',
 }
 
-const SEGMENTO_OPTIONS = [
-  { value: 'comercio',  label: 'Comércio' },
-  { value: 'industria', label: 'Indústria' },
-  { value: 'servicos',  label: 'Serviços' },
-  { value: 'outros',    label: 'Outros' },
-]
-
-const SEGMENTO_LABEL: Record<string, string> = Object.fromEntries(
-  SEGMENTO_OPTIONS.map((o) => [o.value, o.label]),
-)
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
