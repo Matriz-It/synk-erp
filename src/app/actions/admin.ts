@@ -5,8 +5,8 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { ApiError } from '@/lib/api'
 import {
-  createAdminPlan, markAdminFaturaPaid, requestAdminLogin, updateAdminPlan, updateAdminTenantBilling,
-  type PlanPayload, type TenantBillingPayload,
+  createAdminPlan, deleteAdminTenant, deleteAdminUser, markAdminFaturaPaid, requestAdminLogin, updateAdminPlan, updateAdminTenantBilling,
+  type DeletedTenantSummary, type PlanPayload, type TenantBillingPayload,
 } from '@/lib/admin-api'
 import { ADMIN_COOKIE, ADMIN_LOGIN_PATH, adminCookieOptions } from '@/lib/session-cookies'
 
@@ -57,4 +57,23 @@ export async function adminSavePlanAction(code: string | null, payload: PlanPayl
 
 export async function adminUpdateTenantBillingAction(id: string, payload: TenantBillingPayload) {
   return run(() => updateAdminTenantBilling(id, payload))
+}
+
+export async function adminDeleteTenantAction(
+  id: string,
+  confirmName: string,
+): Promise<DeletedTenantSummary | { error: string }> {
+  let summary: DeletedTenantSummary
+  try {
+    summary = await deleteAdminTenant(id, confirmName)
+  } catch (err) {
+    if (!(err instanceof ApiError)) throw err
+    return { error: err.message }
+  }
+  revalidatePath('/admin', 'layout')
+  return summary
+}
+
+export async function adminDeleteUserAction(id: string) {
+  return run(() => deleteAdminUser(id))
 }

@@ -37,6 +37,8 @@ export interface AdminTenant {
   negotiatedPrice: boolean
   billingExempt: boolean
   parent: { id: string; name: string } | null
+  /** Empresas incluídas no plano desta (só na principal) */
+  children: { id: string; name: string }[]
   status: string
   state: TenantBillingState
   trialEndsAt: string | null
@@ -164,6 +166,7 @@ async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
     const message = Array.isArray(payload.message) ? payload.message[0] : payload.message
     throw new ApiError(res.status, message ?? 'Erro na requisição')
   }
+  if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
 }
 
@@ -216,6 +219,22 @@ export function updateAdminTenantBilling(id: string, payload: TenantBillingPaylo
   return adminFetch<AdminTenantDetail>(`/admin/tenants/${encodeURIComponent(id)}/billing`, {
     method: 'PATCH', body: JSON.stringify(payload),
   })
+}
+
+export interface DeletedTenantSummary {
+  tenants: { id: string; name: string }[]
+  usersDeleted: number
+  usersKept: number
+}
+
+export function deleteAdminTenant(id: string, confirmName: string) {
+  return adminFetch<DeletedTenantSummary>(`/admin/tenants/${encodeURIComponent(id)}`, {
+    method: 'DELETE', body: JSON.stringify({ confirmName }),
+  })
+}
+
+export function deleteAdminUser(id: string) {
+  return adminFetch<void>(`/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
 export function markAdminFaturaPaid(id: string) {

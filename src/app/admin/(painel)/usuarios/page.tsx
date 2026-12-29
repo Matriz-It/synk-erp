@@ -1,4 +1,6 @@
+import Link from 'next/link'
 import { listAdminUsers } from '@/lib/admin-api'
+import { DeleteUserButton } from '@/components/admin/delete-user-button'
 import {
   Card, EmptyRow, PageHeader, Pagination, ROLE_LABEL, SearchForm, Table, Td, formatDateTime, pageParam,
 } from '@/components/admin/ui'
@@ -24,16 +26,20 @@ export default async function AdminUsersPage({ searchParams }: {
           <SearchForm path={PATH} q={q} placeholder="Nome, e-mail ou empresa" />
         </div>
 
-        <Table head={['Usuário', 'Empresa', 'Papel', 'Status', 'Outras empresas', 'Cadastro']} minWidth={820}>
+        <Table head={['Usuário', 'Empresa', 'Papel', 'Status', 'Outras empresas', 'Cadastro', '']} minWidth={880}>
           {data.items.length === 0
-            ? <EmptyRow colSpan={6}>Nenhum usuário encontrado.</EmptyRow>
+            ? <EmptyRow colSpan={7}>Nenhum usuário encontrado.</EmptyRow>
             : data.items.map((u) => (
               <tr key={u.id} className="hover:bg-[#F8FAFC]">
                 <Td>
                   <p className="font-medium text-synk-navy">{u.name}</p>
                   <a href={`mailto:${u.email}`} className="text-[12px] text-synk-indigo hover:underline">{u.email}</a>
                 </Td>
-                <Td className="text-synk-navy">{u.tenant?.name ?? '—'}</Td>
+                <Td>
+                  {u.tenant
+                    ? <Link href={`/admin/empresas/${u.tenant.id}`} className="text-synk-navy hover:text-synk-indigo">{u.tenant.name}</Link>
+                    : '—'}
+                </Td>
                 <Td>{ROLE_LABEL[u.role] ?? u.role}</Td>
                 <Td>
                   <span className={cn(
@@ -45,6 +51,7 @@ export default async function AdminUsersPage({ searchParams }: {
                 </Td>
                 <Td>{u.extraCompanies > 0 ? `+${u.extraCompanies}` : '—'}</Td>
                 <Td className="whitespace-nowrap text-[#475569]">{formatDateTime(u.createdAt)}</Td>
+                <Td><DeleteUserButton user={{ id: u.id, name: u.name, email: u.email }} /></Td>
               </tr>
             ))}
         </Table>

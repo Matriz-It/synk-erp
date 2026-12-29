@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { listAdminTenants, type TenantBillingState } from '@/lib/admin-api'
 import { CYCLE_LABEL } from '@/lib/plans'
+import { DeleteTenantButton } from '@/components/admin/delete-tenant-button'
 import { SEGMENTO_LABEL } from '@/lib/segments'
 import {
   Card, EmptyRow, FilterTabs, PageHeader, Pagination, STATE_LABEL, SearchForm, StatePill, Table, Td,
@@ -36,9 +37,9 @@ export default async function AdminTenantsPage({ searchParams }: {
           </div>
         </div>
 
-        <Table head={['Empresa', 'Responsável', 'Plano', 'Situação', 'Usuários', 'Em aberto', 'Último pagamento', 'Cadastro']}>
+        <Table head={['Empresa', 'Responsável', 'Plano', 'Situação', 'Usuários', 'Em aberto', 'Último pagamento', 'Cadastro', 'Ações']} minWidth={1020}>
           {data.items.length === 0
-            ? <EmptyRow colSpan={8}>Nenhuma empresa encontrada.</EmptyRow>
+            ? <EmptyRow colSpan={9}>Nenhuma empresa encontrada.</EmptyRow>
             : data.items.map((t) => (
               <tr key={t.id} className="hover:bg-[#F8FAFC]">
                 <Td>
@@ -86,6 +87,15 @@ export default async function AdminTenantsPage({ searchParams }: {
                   ) : <span className="text-[#94A3B8]">Nunca pagou</span>}
                 </Td>
                 <Td className="whitespace-nowrap text-[#475569]">{formatDateTime(t.createdAt)}</Td>
+                <Td>
+                  <div className="flex flex-col items-start gap-1.5">
+                    {/* Plano é da principal: na filha, o atalho leva para ela */}
+                    <Link href={`/admin/empresas/${t.parent?.id ?? t.id}#assinatura`} className="whitespace-nowrap text-[13px] font-medium text-synk-indigo hover:underline">
+                      Alterar plano
+                    </Link>
+                    <DeleteTenantButton variant="link" tenant={{ id: t.id, name: t.name, users: t.users }} included={t.children} />
+                  </div>
+                </Td>
               </tr>
             ))}
         </Table>

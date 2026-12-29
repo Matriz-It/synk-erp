@@ -94,14 +94,15 @@ export function PageHeader({ title, description, children }: { title: string; de
   )
 }
 
-export function Card({ title, action, children, className }: {
+export function Card({ title, action, children, className, id }: {
   title?: string
   action?: ReactNode
   children: ReactNode
   className?: string
+  id?: string
 }) {
   return (
-    <section className={cn('rounded-lg border border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]', className)}>
+    <section id={id} className={cn('rounded-lg border border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]', className)}>
       {title && (
         <header className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-5 py-3.5">
           <h2 className="font-display text-[15px] font-bold text-synk-navy">{title}</h2>

@@ -6,6 +6,7 @@ import { getAdminTenant, type AdminTenantDetail } from '@/lib/admin-api'
 import { CYCLE_LABEL, LIMIT_ROWS, LIMIT_TITLE, formatPrice, formatStorage, type Usage } from '@/lib/plans'
 import { MarkPaidButton } from '@/components/admin/mark-paid-button'
 import { TenantBillingForm } from '@/components/admin/tenant-billing-form'
+import { DeleteTenantButton } from '@/components/admin/delete-tenant-button'
 import {
   Card, EmptyRow, FaturaPill, PageHeader, StatePill, Table, Td, formatBRL, formatDateTime, formatDay,
 } from '@/components/admin/ui'
@@ -99,7 +100,7 @@ export default async function AdminTenantPage({ params }: { params: Promise<{ id
           </Card>
         </div>
 
-        <Card title="Assinatura">
+        <Card title="Assinatura" className="scroll-mt-6" id="assinatura">
           {t.parent
             ? <p className="p-5 text-[13px] text-[#64748B]">Edite a assinatura em <Link href={`/admin/empresas/${root?.id ?? t.parent.id}`} className="font-medium text-synk-indigo hover:underline">{root?.name ?? t.parent.name}</Link>.</p>
             : <TenantBillingForm key={JSON.stringify(sub)} tenantId={t.id} detail={detail} />}
@@ -125,6 +126,16 @@ export default async function AdminTenantPage({ params }: { params: Promise<{ id
               </tr>
             ))}
         </Table>
+      </Card>
+
+      <Card title="Excluir empresa" className="border-synk-danger/30">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <p className="max-w-xl text-[13px] text-[#64748B]">
+            Apaga a empresa e todos os dados dela de forma definitiva.
+            {t.children.length > 0 && ` As empresas incluídas no plano (${t.children.map((c) => c.name).join(', ')}) também serão excluídas.`}
+          </p>
+          <DeleteTenantButton tenant={{ id: t.id, name: t.name, users: t.users }} included={t.children} />
+        </div>
       </Card>
     </>
   )
