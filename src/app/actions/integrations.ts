@@ -122,7 +122,7 @@ export async function removeIntegrationAction(id: string): Promise<ActionError |
   }
 }
 
-/** Inicia a conexão (OAuth). Por enquanto a API responde que ainda não está disponível. */
+/** Inicia a conexão (OAuth): devolve a URL de login da loja. Shopee e TikTok ainda respondem 501. */
 export async function connectIntegrationAction(
   id: string,
 ): Promise<{ authorizationUrl: string } | ActionError> {

@@ -1,6 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { ChevronDown, ExternalLink, Info, Plus, RefreshCw, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -36,12 +37,24 @@ const SELLER_SIGNUP: Record<MarketplaceProvider, string> = {
 type PlatformTab = 'plataformas' | 'em_breve'
 type StatusFilter = 'all' | 'active' | 'inactive'
 
-export function IntegracoesView({ catalog, initialAccounts, sellers }: {
+export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
   catalog: MarketplaceCatalogEntry[]
   initialAccounts: IntegrationAccount[]
   sellers: Seller[]
+  /** Resultado da volta do login no marketplace */
+  notice?: { type: 'success' | 'error'; message: string } | null
 }) {
+  const router = useRouter()
+  const pathname = usePathname()
   const [accounts, setAccounts] = useState(initialAccounts)
+
+  // Mostra o resultado da conexão uma vez e limpa a URL
+  useEffect(() => {
+    if (!notice) return
+    if (notice.type === 'success') toast.success(notice.message)
+    else toast.error(notice.message, { duration: 10000 })
+    router.replace(pathname, { scroll: false })
+  }, [notice, pathname, router])
   const [target, setTarget] = useState<SheetTarget | null>(null)
   const [platformTab, setPlatformTab] = useState<PlatformTab>('plataformas')
   const [selected, setSelected] = useState<MarketplaceProvider | null>(catalog[0]?.provider ?? null)

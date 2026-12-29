@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { SiteNavbar } from "@/components/landing/site-navbar"
+import { PricingPlans } from "@/components/landing/pricing-plans"
 
 export default function Home() {
   return (
@@ -9,7 +10,7 @@ export default function Home() {
       <section className="hero">
         <div className="hero-left">
           <div className="badge">
-            ✦ Trial gratuito por 14 dias — sem cartão de crédito
+            ✦ Plano gratuito para sempre — sem cartão de crédito
           </div>
 
           <h1>
@@ -233,114 +234,7 @@ export default function Home() {
             cresce. Sem taxas escondidas.
           </p>
         </div>
-        <div className="plans-grid">
-          <div className="plan-card">
-            <div style={{ height: '32px' }}></div>
-            <div className="plan-name" style={{ color: 'var(--gray-700)' }}>
-              Pro
-            </div>
-            <div className="plan-price-row">
-              <span className="plan-price">R$ 80</span>
-            </div>
-            <div className="plan-period">/mês</div>
-            <div className="plan-desc">Para pequenos negócios</div>
-            <div className="plan-divider"></div>
-            <div className="plan-features">
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>Até 50 NF-e por mês
-              </div>
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>1 usuário
-              </div>
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>Financeiro básico
-              </div>
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>Estoque básico
-              </div>
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>Suporte por e-mail
-              </div>
-            </div>
-            <a href="#" className="btn-plan btn-plan-outline">
-              Começar agora
-            </a>
-          </div>
-
-          <div className="plan-card highlighted">
-            <div className="plan-tag">✦ MAIS POPULAR</div>
-            <div className="plan-name">Business</div>
-            <div className="plan-price-row">
-              <span className="plan-price" style={{ color: 'var(--white)' }}>
-                R$ 189
-              </span>
-            </div>
-            <div className="plan-period">/mês</div>
-            <div className="plan-desc">Para PMEs em crescimento</div>
-            <div className="plan-divider"></div>
-            <div className="plan-features">
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>NF-e ilimitadas
-              </div>
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>Até 5 usuários
-              </div>
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>Financeiro completo + DRE
-              </div>
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>Estoque multi-depósito
-              </div>
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>Relatórios avançados
-              </div>
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>Suporte via chat (8×5)
-              </div>
-            </div>
-            <a href="#" className="btn-plan btn-plan-white">
-              Começar trial gratuito
-            </a>
-          </div>
-
-          <div className="plan-card">
-            <div style={{ height: '32px' }}></div>
-            <div className="plan-name" style={{ color: 'var(--gray-700)' }}>
-              Personalizado
-            </div>
-            <div className="plan-from">A partir de</div>
-            <div className="plan-price-row">
-              <span className="plan-price">R$ 349</span>
-              <span className="plan-plus">+</span>
-            </div>
-            <div className="plan-period">/mês</div>
-            <div className="plan-desc">Para operações maiores</div>
-            <div className="plan-divider"></div>
-            <div className="plan-features">
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>Tudo do Business
-              </div>
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>Usuários ilimitados
-              </div>
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>Multi-tenancy avançado
-              </div>
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>API aberta
-              </div>
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>Integrações customizadas
-              </div>
-              <div className="plan-feature">
-                <span className="check-icon">✓</span>Suporte prioritário 24×7
-              </div>
-            </div>
-            <a href="#" className="btn-plan btn-plan-outline">
-              Falar com vendas
-            </a>
-          </div>
-        </div>
+        <PricingPlans />
       </section>
 
       <section className="cta-banner">
@@ -359,7 +253,7 @@ export default function Home() {
           </a>
         </div>
         <p className="cta-note">
-          Trial de 14 dias · Sem cartão de crédito · Cancele quando quiser
+          Plano gratuito para sempre · Sem cartão de crédito · Faça upgrade quando quiser
         </p>
       </section>
 

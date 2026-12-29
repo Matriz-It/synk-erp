@@ -9,7 +9,7 @@ export interface MeData {
   user: { id: string; name: string; email: string; role: string; document: string | null }
   tenant: {
     id: string
-    name: string; document: string | null; plan: string; segmento: string | null
+    name: string; document: string | null; plan: string; planName: string; segmento: string | null
     trialEndsAt: string | null
     billingBlocked: boolean
   }

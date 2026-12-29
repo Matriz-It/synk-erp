@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/select"
 import { SEGMENTO_LABEL, SEGMENTO_OPTIONS } from "@/lib/segments"
 
-const PLAN_LABEL: Record<string, string> = { pro: 'Plano Pro', business: 'Plano Business', personalizado: 'Personalizado' }
 const CAN_CREATE_ROLES = ['proprietario', 'admin']
 
 function initials(name: string) {
@@ -48,7 +47,7 @@ export function CompanySwitcher({ me }: { me: MeData | null }) {
 
   const tenantName = me?.tenant.name || 'Minha Empresa'
   const cnpj = formatCNPJ(me?.tenant.document ?? null)
-  const plan = PLAN_LABEL[me?.tenant.plan ?? ''] ?? ''
+  const plan = me?.tenant.planName ? `Plano ${me.tenant.planName}` : ''
   const canCreate = CAN_CREATE_ROLES.includes(me?.user.role ?? '')
   const others = (companies ?? []).filter((c) => !c.active)
 
@@ -118,7 +117,7 @@ export function CompanySwitcher({ me }: { me: MeData | null }) {
                 className="gap-2.5"
               >
                 <CompanyAvatar name={c.name} />
-                <CompanyText name={c.name} sub={SEGMENTO_LABEL[c.segmento ?? ''] ?? PLAN_LABEL[c.plan] ?? ''} />
+                <CompanyText name={c.name} sub={SEGMENTO_LABEL[c.segmento ?? ''] ?? ''} />
                 {switchingId === c.id && <Loader2 className="size-4 shrink-0 animate-spin text-[#94A3B8]" strokeWidth={1.5} />}
               </DropdownMenuItem>
             ))

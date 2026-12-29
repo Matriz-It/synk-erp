@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
-  ACCESS_COOKIE, REFRESH_COOKIE, accessCookieOptions, isJwtExpired, refreshCookieOptions,
+  ACCESS_COOKIE, ADMIN_COOKIE, ADMIN_LOGIN_PATH, REFRESH_COOKIE,
+  accessCookieOptions, isJwtExpired, refreshCookieOptions,
 } from '@/lib/session-cookies'
 
 const protectedPrefixes = ['/dashboard']
@@ -12,6 +13,8 @@ interface AuthTokens { accessToken: string; refreshToken: string }
 
 export async function proxy(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return adminProxy(req)
+
   const isProtected = protectedPrefixes.some((p) => pathname.startsWith(p))
   const isAuthRoute = authRoutes.includes(pathname)
 
@@ -65,6 +68,33 @@ export async function proxy(req: NextRequest) {
   }))
   // …e grava no navegador.
   return withSession(NextResponse.next({ request: { headers } }), refreshed)
+}
+
+/**
+ * Painel do dono da plataforma: sessão própria (cookie synk_admin), sem
+ * renovação — quando vence, entra de novo.
+ */
+function adminProxy(req: NextRequest) {
+  const { pathname, searchParams } = req.nextUrl
+  const isLogin = pathname === ADMIN_LOGIN_PATH
+  const token = req.cookies.get(ADMIN_COOKIE)?.value
+  const valid = !!token && !isJwtExpired(token, 0)
+
+  if (isLogin) {
+    if (searchParams.has('expired')) {
+      const res = NextResponse.next()
+      res.cookies.delete(ADMIN_COOKIE)
+      return res
+    }
+    return valid ? NextResponse.redirect(new URL('/admin', req.nextUrl)) : NextResponse.next()
+  }
+
+  if (!valid) {
+    const res = NextResponse.redirect(new URL(ADMIN_LOGIN_PATH, req.nextUrl))
+    if (token) res.cookies.delete(ADMIN_COOKIE)
+    return res
+  }
+  return NextResponse.next()
 }
 
 /**

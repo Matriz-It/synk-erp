@@ -23,8 +23,6 @@ function initials(name: string) {
   return name.split(' ').slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase() || '??'
 }
 
-const PLAN_LABEL: Record<string, string> = { free: 'Plano Free', pro: 'Plano Pro', enterprise: 'Enterprise' }
-
 const TONE_COLOR: Record<AppNotification['tone'], string> = {
   danger: '#ef4444',
   warning: '#f59e0b',
@@ -110,7 +108,7 @@ function NotificationsButton({ initialNotifications }: { initialNotifications: A
 export function Topbar({ onMenuClick, me, notifications }: TopbarProps) {
   const userName = me?.user.name || me?.user.email || '—'
   const userInitials = initials(userName)
-  const planLabel = PLAN_LABEL[me?.tenant.plan ?? ''] ?? ''
+  const planLabel = me?.tenant.planName ? `Plano ${me.tenant.planName}` : ''
   const pathname = usePathname()
   const crumbs = buildBreadcrumbs(pathname)
 

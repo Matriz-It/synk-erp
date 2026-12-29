@@ -968,6 +968,41 @@ html {
   transform: translateY(-1px);
 }
 
+/* Catálogo de planos vindo da API (até 5 cards) */
+.plans-grid.plans-grid-dynamic {
+  grid-template-columns: repeat(var(--plan-count, 5), minmax(0, 1fr));
+  gap: 16px;
+  max-width: 1440px;
+  align-items: stretch;
+}
+.plans-grid-dynamic .plan-card { padding: 26px 22px; }
+.plans-grid-dynamic .plan-card.highlighted { transform: none; }
+.plans-grid-dynamic .plan-price { font-size: 32px; }
+.plans-grid-dynamic .plan-feature { font-size: 13px; }
+.plan-was {
+  font-size: 13px;
+  color: var(--gray-400);
+  text-decoration: line-through;
+  margin-bottom: 4px;
+}
+.plan-card.highlighted .plan-was { color: rgba(255, 255, 255, 0.55); }
+.plan-cycle-note {
+  font-size: 12px;
+  color: var(--gray-500);
+  margin-bottom: 6px;
+}
+.plan-card.highlighted .plan-cycle-note { color: rgba(255, 255, 255, 0.7); }
+.plan-card .plan-tag-spacer { height: 32px; }
+@media (max-width: 1280px) {
+  .plans-grid.plans-grid-dynamic { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1024px) {
+  .plans-grid.plans-grid-dynamic { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 760px; }
+}
+@media (max-width: 640px) {
+  .plans-grid.plans-grid-dynamic { grid-template-columns: 1fr; max-width: 480px; }
+}
+
 /* ── CTA BANNER ────────────────────────────────────── */
 .cta-banner {
   background: var(--navy);

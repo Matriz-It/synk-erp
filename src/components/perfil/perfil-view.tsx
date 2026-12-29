@@ -263,7 +263,7 @@ export function PerfilView({ me }: Props) {
         </div>
         <div className="grid grid-cols-2 gap-x-8 gap-y-4 p-5">
           <InfoRow label="Empresa" value={tenant?.name ?? '—'} />
-          <InfoRow label="Plano" value={PLAN_LABEL[tenant?.plan ?? ''] ?? '—'} />
+          <InfoRow label="Plano" value={tenant?.planName ?? '—'} />
           <InfoRow label="Função" value={ROLE_LABEL[role] ?? role} />
           <InfoRow label="CNPJ" value={tenant?.document ? formatCNPJ(tenant.document) : '—'} />
           {canEditSegmento ? (
@@ -311,11 +311,6 @@ function formatCNPJ(raw: string) {
   return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12, 14)}`
 }
 
-const PLAN_LABEL: Record<string, string> = {
-  free: 'Plano Free',
-  pro: 'Plano Pro',
-  enterprise: 'Enterprise',
-}
 
 
 function InfoRow({ label, value }: { label: string; value: string }) {

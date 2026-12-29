@@ -40,3 +40,18 @@ export function isJwtExpired(token: string, skewSeconds = 30): boolean {
     return true
   }
 }
+
+/** Sessão do painel do dono da plataforma (/admin) — separada da sessão das empresas. */
+export const ADMIN_COOKIE = 'synk_admin'
+export const ADMIN_LOGIN_PATH = '/admin/login'
+export const ADMIN_EXPIRED_PATH = '/admin/login?expired=1'
+
+export function adminCookieOptions(expiresAt: Date) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    expires: expiresAt,
+    sameSite: 'strict' as const,
+    path: '/',
+  }
+}
