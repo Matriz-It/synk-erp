@@ -284,7 +284,15 @@ export function PedidosView({
                     className={`cursor-pointer transition-colors hover:bg-[#F8F9FC] ${i < filtrados.length - 1 ? 'border-b border-[#F1F5F9]' : ''}`}
                   >
                     <td className="px-4 py-3 font-mono text-[13px] font-semibold text-synk-indigo">#{p.numero}</td>
-                    <td className="px-4 py-3 font-medium text-synk-navy">{p.cliente}</td>
+                    <td className="px-4 py-3 font-medium text-synk-navy">
+                      {p.cliente || (p.origem ? 'Cliente da loja' : '')}
+                      {p.origem && (
+                        <span className="mt-0.5 block text-[11px] font-normal text-[#64748B]">
+                          <span className="rounded-sm bg-synk-indigo-light px-1.5 py-0.5 font-medium text-synk-indigo">{p.origem.canal}</span>
+                          {p.origem.numero && <span className="ml-1.5 font-mono">#{p.origem.numero}</span>}
+                        </span>
+                      )}
+                    </td>
                     <td className="hidden px-4 py-3 text-right text-[#64748B] sm:table-cell">{p.itens}</td>
                     <td className="hidden px-4 py-3 text-right font-mono text-[13px] text-[#64748B] sm:table-cell">{formatBRL(p.subtotal)}</td>
                     <td className={`hidden px-4 py-3 text-right font-mono text-[13px] sm:table-cell ${p.desconto > 0 ? 'text-[#ef4444]' : 'text-[#94A3B8]'}`}>

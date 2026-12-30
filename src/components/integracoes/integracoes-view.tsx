@@ -16,6 +16,7 @@ import {
 } from '@/app/actions/integrations'
 import { AccountSheet, type Seller, type SheetTarget } from './account-sheet'
 import { ConnectStoreDialog } from './connect-store-dialog'
+import { SyncProductsDialog } from './sync-products-dialog'
 import { STORES, StatusPill, StoreTile, formatDateTime } from './shared'
 
 /** Lojas previstas para as próximas etapas (só exibição). */
@@ -64,6 +65,8 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
   const [busyId, setBusyId] = useState<string | null>(null)
   /** Site próprio aguardando URL + chave */
   const [storeTarget, setStoreTarget] = useState<IntegrationAccount | null>(null)
+  /** Site próprio aguardando a sincronização de produtos */
+  const [syncTarget, setSyncTarget] = useState<IntegrationAccount | null>(null)
 
   const selectedEntry = catalog.find((c) => c.provider === selected) ?? null
   const connected = accounts.filter((a) => a.status === 'connected').length
@@ -276,18 +279,33 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
                     <td className="px-4 py-3.5">
                       <p className="text-synk-navy">{a.shopName ?? '—'}</p>
                       <p className="font-mono text-[12px] text-[#94A3B8]">{a.externalShopId ?? 'Não conectada'}</p>
+                      {a.provider === 'loja_propria' && a.status === 'connected' && (
+                        <p className="mt-1 text-[12px] text-[#64748B]">
+                          {a.productsSyncedAt ? `${a.linkedProducts} produtos vinculados` : 'Produtos ainda não sincronizados'}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3.5"><SyncSummary settings={a.settings} /></td>
                     <td className="px-4 py-3.5">
                       <StatusPill status={a.status} />
-                      {a.status === 'error' && a.lastError && (
-                        <p className="mt-1 max-w-[180px] text-[11px] text-synk-danger">{a.lastError}</p>
+                      {a.lastError && a.status !== 'disconnected' && (
+                        <p className={cn('mt-1 max-w-[200px] text-[11px]', a.status === 'error' ? 'text-synk-danger' : 'text-[#B45309]')}>
+                          {a.lastError}
+                        </p>
                       )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-[#475569]">{formatDateTime(a.connectedAt)}</td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-[#475569]">{formatDateTime(a.lastSyncAt)}</td>
                     <td className="px-4 py-3.5">
                       <div className="flex flex-col items-start gap-1.5">
+                        {a.provider === 'loja_propria' && a.status === 'connected' && (
+                          <button
+                            type="button" onClick={() => setSyncTarget(a)}
+                            className="inline-flex items-center gap-1 text-left font-medium text-synk-indigo hover:underline"
+                          >
+                            {a.productsSyncedAt ? 'Sincronizar produtos' : 'Sincronizar produtos (pendente)'}
+                          </button>
+                        )}
                         <button
                           type="button" disabled={busyId === a.id} onClick={() => connect(a)}
                           className="inline-flex items-center gap-1 font-medium text-synk-indigo hover:underline disabled:opacity-50"
@@ -340,7 +358,17 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
       <ConnectStoreDialog
         account={storeTarget}
         onClose={() => setStoreTarget(null)}
-        onConnected={upsert}
+        onConnected={(a) => {
+          upsert(a)
+          // Primeira conexão: segue para a sincronização dos produtos
+          if (!a.productsSyncedAt) setSyncTarget(a)
+        }}
+      />
+
+      <SyncProductsDialog
+        account={syncTarget}
+        onClose={() => setSyncTarget(null)}
+        onSynced={upsert}
       />
     </div>
   )

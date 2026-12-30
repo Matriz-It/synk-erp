@@ -47,6 +47,7 @@ export const CATEGORIAS = [
   { id: 'limpeza', label: 'Limpeza' },
   { id: 'eletronicos', label: 'Eletrônicos' },
   { id: 'papelaria', label: 'Papelaria' },
+  { id: 'outros', label: 'Outros' },
 ] as const
 
 export const CAT_LABEL: Record<string, string> = {
@@ -55,6 +56,7 @@ export const CAT_LABEL: Record<string, string> = {
   limpeza: 'Limpeza',
   eletronicos: 'Eletrônicos',
   papelaria: 'Papelaria',
+  outros: 'Outros',
 }
 
 export function stockStatus(p: Produto): 'ok' | 'low' | 'zero' {

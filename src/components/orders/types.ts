@@ -1,7 +1,7 @@
 // Statuses exclusivos de orçamentos
 export type StatusOrcamento = 'rascunho' | 'pendente' | 'aprovado' | 'cancelado' | 'concluido'
 // Statuses exclusivos de pedidos de venda
-export type StatusPedidoOrder = 'pendente' | 'em_andamento' | 'entregue' | 'concluido'
+export type StatusPedidoOrder = 'pendente' | 'em_andamento' | 'entregue' | 'concluido' | 'cancelado'
 // Statuses exclusivos de pedidos de compra
 export type StatusCompra = 'recebido' | 'cancelado'
 // União genérica usada no componente compartilhado
@@ -21,6 +21,8 @@ export interface Pedido {
   obs: string
   formaPagamento: string | null
   dataPagamento: string | null
+  /** Pedido importado de um canal de venda (ex.: site próprio) */
+  origem?: { canal: string; numero: string | null } | null
 }
 
 export const FORMAS_PAGAMENTO = [

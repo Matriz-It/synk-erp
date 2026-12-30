@@ -51,6 +51,10 @@ export interface IntegrationAccount {
   externalShopId: string | null
   /** Site próprio: URL da API da loja */
   apiUrl: string | null
+  /** Produtos da loja vinculados a produtos do Synk */
+  linkedProducts: number
+  /** Primeira sincronização de produtos (null = ainda não feita) */
+  productsSyncedAt: string | null
   settings: IntegrationSettings
   connectedAt: string | null
   lastSyncAt: string | null
@@ -152,6 +156,32 @@ export async function connectStoreAction(
     return await apiPost<StoreConnection>(`/integrations/${id}/store-connection`, { apiUrl, apiKey })
   } catch (err) {
     return toError(err, 'Erro ao conectar a loja. Tente novamente.')
+  }
+}
+
+export interface ProductImportSummary {
+  storeProducts: number
+  kits: number
+  linked: number
+  created: number
+  stockAdjusted: number
+  conflicts: string[]
+  errors: { sku: string; message: string }[]
+  stockManaged: boolean
+  stockError: string | null
+}
+
+/** Site próprio: vincula os produtos da loja pelo SKU e passa o estoque para o Synk. */
+export async function syncStoreProductsAction(
+  id: string,
+  stockSource: 'store' | 'synk',
+): Promise<{ account: IntegrationAccount; summary: ProductImportSummary } | ActionError> {
+  try {
+    return await apiPost<{ account: IntegrationAccount; summary: ProductImportSummary }>(
+      `/integrations/${id}/sync-products`, { stockSource },
+    )
+  } catch (err) {
+    return toError(err, 'Erro ao sincronizar os produtos. Tente novamente.')
   }
 }
 
