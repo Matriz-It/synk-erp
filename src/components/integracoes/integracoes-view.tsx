@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import {
   connectIntegrationAction, disconnectIntegrationAction, removeIntegrationAction,
-  type IntegrationAccount, type IntegrationSettings, type MarketplaceCatalogEntry, type MarketplaceProvider,
+  type GroupCompany, type IntegrationAccount, type IntegrationSettings, type MarketplaceCatalogEntry, type MarketplaceProvider,
 } from '@/app/actions/integrations'
 import { AccountSheet, type Seller, type SheetTarget } from './account-sheet'
 import { ConnectStoreDialog } from './connect-store-dialog'
@@ -39,8 +39,14 @@ const SELLER_SIGNUP: Partial<Record<MarketplaceProvider, string>> = {
 type PlatformTab = 'plataformas' | 'em_breve'
 type StatusFilter = 'all' | 'active' | 'inactive'
 
-export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
+/** Contas com sincronização de produtos/anúncios, estoque e pedidos */
+const canSync = (a: IntegrationAccount) =>
+  (a.provider === 'loja_propria' || a.provider === 'mercado_livre') && a.status === 'connected'
+
+export function IntegracoesView({ catalog, companies, initialAccounts, sellers, notice }: {
   catalog: MarketplaceCatalogEntry[]
+  /** Empresas do grupo: as integrações valem para todas */
+  companies: GroupCompany[]
   initialAccounts: IntegrationAccount[]
   sellers: Seller[]
   /** Resultado da volta do login no marketplace */
@@ -50,13 +56,6 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
   const pathname = usePathname()
   const [accounts, setAccounts] = useState(initialAccounts)
 
-  // Mostra o resultado da conexão uma vez e limpa a URL
-  useEffect(() => {
-    if (!notice) return
-    if (notice.type === 'success') toast.success(notice.message)
-    else toast.error(notice.message, { duration: 10000 })
-    router.replace(pathname, { scroll: false })
-  }, [notice, pathname, router])
   const [target, setTarget] = useState<SheetTarget | null>(null)
   const [platformTab, setPlatformTab] = useState<PlatformTab>('plataformas')
   const [selected, setSelected] = useState<MarketplaceProvider | null>(catalog[0]?.provider ?? null)
@@ -66,7 +65,20 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
   /** Site próprio aguardando URL + chave */
   const [storeTarget, setStoreTarget] = useState<IntegrationAccount | null>(null)
   /** Site próprio aguardando a sincronização de produtos */
-  const [syncTarget, setSyncTarget] = useState<IntegrationAccount | null>(null)
+  // Conta do ML recém-conectada: já abre a primeira sincronização
+  const [syncTarget, setSyncTarget] = useState<IntegrationAccount | null>(() =>
+    notice?.type === 'success'
+      ? initialAccounts.find((a) => a.provider === 'mercado_livre' && a.status === 'connected' && !a.productsSyncedAt) ?? null
+      : null,
+  )
+
+  // Mostra o resultado da conexão uma vez e limpa a URL
+  useEffect(() => {
+    if (!notice) return
+    if (notice.type === 'success') toast.success(notice.message)
+    else toast.error(notice.message, { duration: 10000 })
+    router.replace(pathname, { scroll: false })
+  }, [notice, pathname, router])
 
   const selectedEntry = catalog.find((c) => c.provider === selected) ?? null
   const connected = accounts.filter((a) => a.status === 'connected').length
@@ -267,6 +279,9 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
                       >
                         {a.description}
                       </button>
+                      {companies.length > 1 && (
+                        <p className="text-[12px] text-[#64748B]">{companies.find((c) => c.id === a.companyId)?.name ?? '—'}</p>
+                      )}
                       <div className="mt-1">
                         <span className={cn(
                           'rounded-sm px-1.5 py-0.5 text-[11px] font-medium',
@@ -279,9 +294,11 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
                     <td className="px-4 py-3.5">
                       <p className="text-synk-navy">{a.shopName ?? '—'}</p>
                       <p className="font-mono text-[12px] text-[#94A3B8]">{a.externalShopId ?? 'Não conectada'}</p>
-                      {a.provider === 'loja_propria' && a.status === 'connected' && (
+                      {canSync(a) && (
                         <p className="mt-1 text-[12px] text-[#64748B]">
-                          {a.productsSyncedAt ? `${a.linkedProducts} produtos vinculados` : 'Produtos ainda não sincronizados'}
+                          {a.productsSyncedAt
+                            ? `${a.linkedProducts} ${a.provider === 'mercado_livre' ? 'anúncios vinculados' : 'produtos vinculados'}`
+                            : a.provider === 'mercado_livre' ? 'Anúncios ainda não sincronizados' : 'Produtos ainda não sincronizados'}
                         </p>
                       )}
                     </td>
@@ -298,12 +315,12 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
                     <td className="whitespace-nowrap px-4 py-3.5 text-[#475569]">{formatDateTime(a.lastSyncAt)}</td>
                     <td className="px-4 py-3.5">
                       <div className="flex flex-col items-start gap-1.5">
-                        {a.provider === 'loja_propria' && a.status === 'connected' && (
+                        {canSync(a) && (
                           <button
                             type="button" onClick={() => setSyncTarget(a)}
                             className="inline-flex items-center gap-1 text-left font-medium text-synk-indigo hover:underline"
                           >
-                            {a.productsSyncedAt ? 'Sincronizar produtos' : 'Sincronizar produtos (pendente)'}
+                            {(a.provider === 'mercado_livre' ? 'Sincronizar anúncios' : 'Sincronizar produtos') + (a.productsSyncedAt ? '' : ' (pendente)')}
                           </button>
                         )}
                         <button
@@ -344,6 +361,7 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
         target={target}
         catalog={catalog}
         sellers={sellers}
+        companies={companies}
         onClose={() => setTarget(null)}
         onSaved={(a) => {
           upsert(a)

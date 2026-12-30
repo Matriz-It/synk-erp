@@ -8,6 +8,7 @@ import { ModalDetalhePedido } from './modal-detalhe'
 import { ModalVendaRapida } from './modal-venda-rapida'
 import { NovoPedido } from './novo-pedido'
 import { StatusBadge } from './status-badge'
+import { FluxoLista, FluxoSidebar, type FluxoFiltro } from './fluxo-pedidos'
 import { toast } from 'sonner'
 import { createOrderAction, getOrderAction, updateOrderFullAction, type OrderDetail } from '@/app/actions/orders'
 
@@ -58,6 +59,8 @@ export interface OrderViewConfig {
   enforceStockLimit?: boolean
   /** true = mostra botão de Venda Rápida (apenas em pedidos de venda) */
   showVendaRapida?: boolean
+  /** true = barra lateral com o fluxo de expedição dos pedidos dos canais */
+  showFluxo?: boolean
 }
 
 const DEFAULT_CONFIG: OrderViewConfig = {
@@ -104,6 +107,12 @@ export function PedidosView({
   const [loadingEdit, setLoadingEdit] = useState(false)
   const [receivingId, setReceivingId] = useState<string | null>(null)
   const [vendaRapidaOpen, setVendaRapidaOpen] = useState(false)
+  const [fluxo, setFluxo] = useState<FluxoFiltro>('todos')
+
+  const daEtapa = useMemo(
+    () => (fluxo === 'todos' ? [] : pedidos.filter((p) => p.etapa === fluxo)),
+    [pedidos, fluxo],
+  )
 
   const filtrados = useMemo(() => {
     const q = search.toLowerCase()
@@ -194,33 +203,8 @@ export function PedidosView({
     )
   }
 
-  return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-synk-navy">{cfg.title}</h1>
-          <p className="text-sm text-[#64748B]">
-            {pedidos.length} {pedidos.length !== 1 ? cfg.entityPlural : cfg.entity} · {kpis.aprovados} aprovado{kpis.aprovados !== 1 ? 's' : ''}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {cfg.showVendaRapida && (
-            <button
-              type="button"
-              onClick={() => setVendaRapidaOpen(true)}
-              className="flex items-center gap-1.5 rounded-md border border-[#14b87e] bg-[#d1fae5] px-4 py-2 text-[13px] font-semibold text-[#14b87e] transition-colors hover:bg-[#bbf7d0]"
-            >
-              <Zap className="size-4" strokeWidth={2} />
-              Venda Rápida
-            </button>
-          )}
-          <Button onClick={() => setView('novo')} className="bg-synk-indigo hover:bg-synk-indigo-hover">
-            <Plus className="size-4" strokeWidth={2.5} />{cfg.novoLabel}
-          </Button>
-        </div>
-      </div>
-
+  const lista = (
+    <>
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiCard label={`Total de ${cfg.entityPlural}`} value={kpis.total} />
@@ -335,6 +319,54 @@ export function PedidosView({
           </div>
         )}
       </div>
+    </>
+  )
+
+  return (
+    <div className={`mx-auto flex w-full flex-col gap-4 sm:gap-6 ${cfg.showFluxo ? 'max-w-[1440px]' : 'max-w-7xl'}`}>
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-synk-navy">{cfg.title}</h1>
+          <p className="text-sm text-[#64748B]">
+            {pedidos.length} {pedidos.length !== 1 ? cfg.entityPlural : cfg.entity} · {kpis.aprovados} aprovado{kpis.aprovados !== 1 ? 's' : ''}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {cfg.showVendaRapida && (
+            <button
+              type="button"
+              onClick={() => setVendaRapidaOpen(true)}
+              className="flex items-center gap-1.5 rounded-md border border-[#14b87e] bg-[#d1fae5] px-4 py-2 text-[13px] font-semibold text-[#14b87e] transition-colors hover:bg-[#bbf7d0]"
+            >
+              <Zap className="size-4" strokeWidth={2} />
+              Venda Rápida
+            </button>
+          )}
+          <Button onClick={() => setView('novo')} className="bg-synk-indigo hover:bg-synk-indigo-hover">
+            <Plus className="size-4" strokeWidth={2.5} />{cfg.novoLabel}
+          </Button>
+        </div>
+      </div>
+
+      {cfg.showFluxo ? (
+        <div className="grid items-start gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
+          <div className="lg:sticky lg:top-4">
+            <FluxoSidebar pedidos={pedidos} value={fluxo} onChange={setFluxo} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
+            {fluxo === 'todos' ? lista : (
+              <FluxoLista
+                key={fluxo}
+                etapa={fluxo}
+                pedidos={daEtapa}
+                onUpdated={(u) => setPedidos((ps) => ps.map((x) => (x.id === u.id ? { ...x, ...u } : x)))}
+                onOpen={(p) => setPedidoDetalhe(p)}
+              />
+            )}
+          </div>
+        </div>
+      ) : lista}
 
       {cfg.showVendaRapida && (
         <ModalVendaRapida

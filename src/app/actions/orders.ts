@@ -106,3 +106,45 @@ export async function deleteOrderAction(id: string): Promise<void> {
     handleAuth(err)
   }
 }
+
+// ── Fluxo de pedidos dos canais (Mercado Livre) ──────────────
+
+export interface OrderLabelFile {
+  fileName: string
+  contentType: string
+  base64: string
+}
+
+/** Etiquetas de envio dos pedidos (PDF ou ZPL). */
+export async function orderLabelsAction(
+  orderIds: string[],
+  format: 'pdf' | 'zpl',
+): Promise<OrderLabelFile | { error: string }> {
+  try {
+    return await apiPost<OrderLabelFile>('/channel-orders/labels', { orderIds, format })
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) redirect(SESSION_EXPIRED_PATH)
+    return { error: err instanceof ApiError ? err.message : 'Não foi possível gerar as etiquetas.' }
+  }
+}
+
+/** Busca o pedido de novo no canal (status, envio, rastreio). */
+export async function refreshChannelOrderAction(id: string): Promise<Pedido | { error: string }> {
+  try {
+    await apiPost(`/channel-orders/${id}/refresh`, {})
+    return await apiGet<Pedido>(`/orders/${id}`)
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) redirect(SESSION_EXPIRED_PATH)
+    return { error: err instanceof ApiError ? err.message : 'Não foi possível atualizar o pedido.' }
+  }
+}
+
+/** Tira o pedido de "Para reservar": a mercadoria está disponível. */
+export async function releaseStockAction(id: string): Promise<Pedido | { error: string }> {
+  try {
+    return await apiPost<Pedido>(`/orders/${id}/release-stock`, {})
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) redirect(SESSION_EXPIRED_PATH)
+    return { error: err instanceof ApiError ? err.message : 'Não foi possível liberar o pedido.' }
+  }
+}

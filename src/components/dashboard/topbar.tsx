@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { Bell, ChevronRight, Menu, Search, UserCircle } from "lucide-react"
+import { Bell, ChevronRight, FileText, Menu, Plug, Search, UserCircle } from "lucide-react"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -107,6 +107,8 @@ function NotificationsButton({ initialNotifications }: { initialNotifications: A
 
 export function Topbar({ onMenuClick, me, notifications }: TopbarProps) {
   const userName = me?.user.name || me?.user.email || '—'
+  /** Integrações e fiscal valem para o grupo: só dono e administrador */
+  const canManageGroup = me?.user.role === 'proprietario' || me?.user.role === 'admin'
   const userInitials = initials(userName)
   const planLabel = me?.tenant.planName ? `Plano ${me.tenant.planName}` : ''
   const pathname = usePathname()
@@ -175,6 +177,24 @@ export function Topbar({ onMenuClick, me, notifications }: TopbarProps) {
               Meu perfil
             </Link>
           </DropdownMenuItem>
+          {canManageGroup && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-[11px] font-medium text-[#94A3B8]">Todas as empresas</DropdownMenuLabel>
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/conta/integracoes" className="flex cursor-pointer items-center gap-2">
+                  <Plug className="size-4" strokeWidth={1.5} />
+                  Integrações
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/conta/fiscal" className="flex cursor-pointer items-center gap-2">
+                  <FileText className="size-4" strokeWidth={1.5} />
+                  Configurações fiscais
+                </Link>
+              </DropdownMenuItem>
+            </>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
             onClick={async () => { await logoutAction(); window.location.replace('/login') }}
@@ -201,6 +221,8 @@ function buildBreadcrumbs(pathname: string): Crumb[] {
       ...(item.children?.map((c) => ({ label: c.label, href: c.href })) ?? []),
     ]),
     { label: 'Meu Perfil', href: '/dashboard/perfil' },
+    { label: 'Integrações', href: '/dashboard/conta/integracoes' },
+    { label: 'Configurações fiscais', href: '/dashboard/conta/fiscal' },
   ]
 
   let current = ""

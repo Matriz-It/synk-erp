@@ -23,6 +23,51 @@ export interface Pedido {
   dataPagamento: string | null
   /** Pedido importado de um canal de venda (ex.: site próprio) */
   origem?: { canal: string; numero: string | null } | null
+  /** Etapa no fluxo de expedição (pedidos de canais com envio) */
+  etapa?: EtapaPedido | null
+  /** Dados do canal: comprador, envio, rastreio, itens como vieram */
+  canal?: CanalPedido | null
+}
+
+export type EtapaPedido =
+  | 'reservar' | 'emitir' | 'enviar' | 'imprimir' | 'retirada'
+  | 'full' | 'enviado' | 'entregue' | 'cancelado'
+
+export interface CanalPedido {
+  provider: string
+  orderId: string
+  packId?: string | null
+  status?: string | null
+  buyer?: { name?: string | null; nickname?: string | null; document?: string | null }
+  city?: string | null
+  state?: string | null
+  paidAt?: string | null
+  items?: {
+    title: string
+    sku: string | null
+    variation?: string | null
+    quantity: number
+    unitPrice: number
+    thumbnail?: string | null
+    listingId?: string | null
+  }[]
+  total?: number
+  saleFee?: number
+  shippingPaid?: number
+  shipment?: {
+    id: string
+    status?: string | null
+    substatus?: string | null
+    logisticType?: string | null
+    mode?: string | null
+    trackingNumber?: string | null
+    method?: string | null
+    handlingLimit?: string | null
+    updatedAt?: string | null
+  } | null
+  stockShort?: { sku: string; missing: number }[]
+  stockReleased?: boolean
+  url?: string | null
 }
 
 export const FORMAS_PAGAMENTO = [

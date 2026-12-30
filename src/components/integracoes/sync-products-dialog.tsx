@@ -13,18 +13,24 @@ import { STORES, StoreTile } from './shared'
 
 type StockSource = 'store' | 'synk'
 
-const SOURCES: { value: StockSource; title: string; description: string }[] = [
-  {
-    value: 'store',
-    title: 'Usar o estoque da loja',
-    description: 'Recomendado na primeira vez. O saldo de cada produto no Synk passa a ser o que está hoje no site.',
-  },
-  {
-    value: 'synk',
-    title: 'Manter o estoque do Synk',
-    description: 'Para produtos que já existem nos dois lados com o saldo certo no Synk. O site recebe o saldo do Synk.',
-  },
-]
+function sourcesFor(ml: boolean): { value: StockSource; title: string; description: string }[] {
+  return [
+    {
+      value: 'store',
+      title: ml ? 'Usar o estoque dos anúncios' : 'Usar o estoque da loja',
+      description: ml
+        ? 'Recomendado na primeira vez. O saldo de cada produto no Synk passa a ser o que está hoje no anúncio do Mercado Livre.'
+        : 'Recomendado na primeira vez. O saldo de cada produto no Synk passa a ser o que está hoje no site.',
+    },
+    {
+      value: 'synk',
+      title: 'Manter o estoque do Synk',
+      description: ml
+        ? 'Para produtos que já existem no Synk com o saldo certo (ex.: já vendidos em outro canal). Os anúncios recebem o saldo do Synk.'
+        : 'Para produtos que já existem nos dois lados com o saldo certo no Synk. O site recebe o saldo do Synk.',
+    },
+  ]
+}
 
 /**
  * Primeira sincronização (ou nova conferência) dos produtos de um site
@@ -55,6 +61,8 @@ function SyncForm({ account, onClose, onSynced }: {
   const [error, setError] = useState<string | null>(null)
   const [summary, setSummary] = useState<ProductImportSummary | null>(null)
   const first = !account.productsSyncedAt
+  const ml = account.provider === 'mercado_livre'
+  const what = ml ? 'anúncios' : 'produtos'
 
   async function run() {
     setPending(true)
@@ -64,7 +72,7 @@ function SyncForm({ account, onClose, onSynced }: {
     if ('error' in result) { setError(result.error); return }
     onSynced(result.account)
     setSummary(result.summary)
-    toast.success(`${result.summary.linked} produtos sincronizados`)
+    toast.success(`${result.summary.linked} ${what} sincronizados`)
   }
 
   const name = account.shopName ?? account.description
@@ -73,28 +81,37 @@ function SyncForm({ account, onClose, onSynced }: {
     <div className="flex flex-col gap-5">
       <DialogHeader>
         <div className="flex items-center gap-3">
-          <StoreTile store={STORES.loja_propria} size="sm" />
+          <StoreTile store={STORES[account.provider]} size="sm" />
           <div className="min-w-0 text-left">
-            <DialogTitle className="truncate">Sincronizar produtos · {name}</DialogTitle>
+            <DialogTitle className="truncate">Sincronizar {what} · {name}</DialogTitle>
             <DialogDescription>
-              {first ? 'Primeira sincronização: liga o estoque unificado e a entrada de pedidos.' : 'Confere os produtos da loja de novo e vincula os novos.'}
+              {first ? 'Primeira sincronização: liga o estoque unificado e a entrada de pedidos.' : `Confere os ${what} de novo e vincula os novos.`}
             </DialogDescription>
           </div>
         </div>
       </DialogHeader>
 
-      {summary ? <Result summary={summary} /> : (
+      {summary ? <Result summary={summary} ml={ml} /> : (
         <>
-          <ul className="flex flex-col gap-1.5 rounded-md bg-[#F8FAFC] px-4 py-3 text-[12px] leading-relaxed text-[#475569]">
-            <li>• Cada produto do site é ligado ao produto do Synk com o <b>mesmo SKU</b>. O que não existir é criado no Synk, com nome, preço e foto.</li>
-            <li>• Kits não viram produto: quando um kit é vendido, saem do estoque as peças dele.</li>
-            <li>• Depois disso o <b>Synk passa a controlar o estoque</b>: o site mostra &ldquo;Estoque gerenciado pelo Synk&rdquo; e recebe o saldo a cada mudança.</li>
-            <li>• Pedidos pagos no site entram em Vendas › Pedidos e baixam o estoque.</li>
-          </ul>
+          {ml ? (
+            <ul className="flex flex-col gap-1.5 rounded-md bg-[#F8FAFC] px-4 py-3 text-[12px] leading-relaxed text-[#475569]">
+              <li>• Cada anúncio ativo ou pausado (e cada variação) é ligado ao produto do Synk com o <b>mesmo SKU</b>. O que não existir é criado no Synk, com nome, preço e foto.</li>
+              <li>• Depois disso o <b>Synk passa a controlar o estoque</b>: todos os anúncios recebem o saldo a cada mudança, inclusive os que vendem o mesmo produto.</li>
+              <li>• Anúncios <b>Full</b> são vinculados, mas o estoque deles fica no armazém do Mercado Livre e não é alterado.</li>
+              <li>• Vendas pagas entram em Vendas › Pedidos, baixam o estoque e seguem o fluxo de envio (etiqueta, retirada, enviado). As vendas dos últimos 30 dias ainda não enviadas também entram.</li>
+            </ul>
+          ) : (
+            <ul className="flex flex-col gap-1.5 rounded-md bg-[#F8FAFC] px-4 py-3 text-[12px] leading-relaxed text-[#475569]">
+              <li>• Cada produto do site é ligado ao produto do Synk com o <b>mesmo SKU</b>. O que não existir é criado no Synk, com nome, preço e foto.</li>
+              <li>• Kits não viram produto: quando um kit é vendido, saem do estoque as peças dele.</li>
+              <li>• Depois disso o <b>Synk passa a controlar o estoque</b>: o site mostra &ldquo;Estoque gerenciado pelo Synk&rdquo; e recebe o saldo a cada mudança.</li>
+              <li>• Pedidos pagos no site entram em Vendas › Pedidos e baixam o estoque.</li>
+            </ul>
+          )}
 
           <fieldset className="flex flex-col gap-2" disabled={pending}>
             <legend className="mb-2 text-[13px] font-medium text-synk-navy">Produtos que já existem nos dois lados</legend>
-            {SOURCES.map((s) => (
+            {sourcesFor(ml).map((s) => (
               <label
                 key={s.value}
                 className={cn(
@@ -127,7 +144,7 @@ function SyncForm({ account, onClose, onSynced }: {
             <Button type="button" variant="outline" onClick={onClose} disabled={pending}>{first ? 'Depois' : 'Cancelar'}</Button>
             <Button type="button" onClick={run} disabled={pending} className="bg-synk-indigo font-semibold hover:bg-synk-indigo-hover">
               {pending ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" strokeWidth={1.75} />}
-              {pending ? 'Sincronizando…' : 'Sincronizar produtos'}
+              {pending ? 'Sincronizando…' : `Sincronizar ${what}`}
             </Button>
           </>
         )}
@@ -136,24 +153,26 @@ function SyncForm({ account, onClose, onSynced }: {
   )
 }
 
-function Result({ summary: s }: { summary: ProductImportSummary }) {
+function Result({ summary: s, ml }: { summary: ProductImportSummary; ml: boolean }) {
   const problems = s.conflicts.length + s.errors.length
   return (
     <div className="flex flex-col gap-3 text-[13px]">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="Na loja" value={s.storeProducts} />
+        <Stat label={ml ? 'Anúncios/variações' : 'Na loja'} value={s.storeProducts} />
         <Stat label="Vinculados" value={s.linked} />
         <Stat label="Criados no Synk" value={s.created} />
-        <Stat label="Kits" value={s.kits} />
+        {ml ? <Stat label="No Full" value={s.full ?? 0} /> : <Stat label="Kits" value={s.kits} />}
       </div>
       {s.stockAdjusted > 0 && (
-        <p className="text-[12px] text-[#64748B]">{s.stockAdjusted} produtos do Synk tiveram o saldo trocado pelo da loja.</p>
+        <p className="text-[12px] text-[#64748B]">{s.stockAdjusted} produtos do Synk tiveram o saldo trocado pelo {ml ? 'do anúncio' : 'da loja'}.</p>
       )}
 
       {s.stockManaged ? (
         <p className="flex items-start gap-2 rounded-md bg-synk-success-bg px-3 py-2 text-synk-success">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
-          Estoque unificado ligado: o site agora recebe o saldo do Synk e os pedidos pagos entram sozinhos.
+          {ml
+            ? 'Estoque unificado ligado: os anúncios agora recebem o saldo do Synk e as vendas pagas entram sozinhas.'
+            : 'Estoque unificado ligado: o site agora recebe o saldo do Synk e os pedidos pagos entram sozinhos.'}
         </p>
       ) : s.stockError ? (
         <p className="flex items-start gap-2 rounded-md bg-synk-warning-bg px-3 py-2 text-[#92400E]">
@@ -164,7 +183,7 @@ function Result({ summary: s }: { summary: ProductImportSummary }) {
 
       {problems > 0 && (
         <div className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-[12px] text-[#92400E]">
-          <p className="font-semibold">{problems} {problems === 1 ? 'produto ficou' : 'produtos ficaram'} sem vínculo</p>
+          <p className="font-semibold">{problems} {problems === 1 ? (ml ? 'anúncio ficou' : 'produto ficou') : (ml ? 'anúncios ficaram' : 'produtos ficaram')} sem vínculo</p>
           <ul className="mt-1 max-h-32 list-disc overflow-y-auto pl-4">
             {s.conflicts.map((sku) => (
               <li key={`c-${sku}`}><span className="font-mono">{sku}</span>: há mais de um produto com esse SKU no Synk. Deixe só um e sincronize de novo.</li>

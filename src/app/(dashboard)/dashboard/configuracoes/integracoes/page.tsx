@@ -1,25 +1,10 @@
-import { listEmployeesAction } from '@/app/actions/employees'
-import { listIntegrationsAction } from '@/app/actions/integrations'
-import { IntegracoesView } from '@/components/integracoes/integracoes-view'
+import { redirect } from 'next/navigation'
 
-export default async function IntegracoesPage({ searchParams }: {
-  searchParams: Promise<{ ml_conectado?: string; ml_erro?: string }>
+/** Integrações mudaram para o menu do usuário (valem para todas as empresas). */
+export default async function IntegracoesAntigaPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | undefined>>
 }) {
-  const [data, employees, sp] = await Promise.all([
-    listIntegrationsAction(),
-    listEmployeesAction().catch(() => []),
-    searchParams,
-  ])
-  const sellers = employees
-    .filter((e) => e.status === 'active')
-    .map((e) => ({ id: e.id, name: e.name }))
-
-  // Resultado da volta do login no marketplace (mostrado uma vez, como aviso)
-  const notice = sp.ml_conectado
-    ? { type: 'success' as const, message: `Conta ${sp.ml_conectado} do Mercado Livre conectada.` }
-    : sp.ml_erro
-      ? { type: 'error' as const, message: sp.ml_erro }
-      : null
-
-  return <IntegracoesView catalog={data.catalog} initialAccounts={data.accounts} sellers={sellers} notice={notice} />
+  const sp = await searchParams
+  const qs = new URLSearchParams(Object.entries(sp).filter((e): e is [string, string] => !!e[1])).toString()
+  redirect(`/dashboard/conta/integracoes${qs ? `?${qs}` : ''}`)
 }

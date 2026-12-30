@@ -103,7 +103,6 @@ export const NAVIGATION: NavItem[] = [
     children: [
       { label: "Empresa", href: "/dashboard/configuracoes/empresa" },
       { label: "Equipe", href: "/dashboard/configuracoes/equipe" },
-      { label: "Integrações", href: "/dashboard/configuracoes/integracoes" },
       { label: "Plano", href: "/dashboard/configuracoes/plano" },
     ],
   },

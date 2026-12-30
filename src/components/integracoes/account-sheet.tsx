@@ -13,7 +13,7 @@ import {
 import {
   connectIntegrationAction, createIntegrationAction, disconnectIntegrationAction,
   removeIntegrationAction, updateIntegrationAction,
-  type IntegrationAccount, type IntegrationSettings, type MarketplaceCatalogEntry,
+  type GroupCompany, type IntegrationAccount, type IntegrationSettings, type MarketplaceCatalogEntry,
 } from '@/app/actions/integrations'
 import {
   FREIGHT_OPTIONS, LABEL_MODEL_OPTIONS, ORDER_STATUS_OPTIONS, STORES,
@@ -71,10 +71,11 @@ const toNumber = (s: string): number | null => {
 
 // ── Painel ───────────────────────────────────────────────────────
 
-export function AccountSheet({ target, catalog, sellers, onClose, onSaved, onRemoved, onConnectStore }: {
+export function AccountSheet({ target, catalog, sellers, companies, onClose, onSaved, onRemoved, onConnectStore }: {
   target: SheetTarget | null
   catalog: MarketplaceCatalogEntry[]
   sellers: Seller[]
+  companies: GroupCompany[]
   onClose: () => void
   onSaved: (account: IntegrationAccount) => void
   onRemoved: (id: string) => void
@@ -92,6 +93,7 @@ export function AccountSheet({ target, catalog, sellers, onClose, onSaved, onRem
             target={target}
             catalog={catalog}
             sellers={sellers}
+            companies={companies}
             onClose={onClose}
             onSaved={onSaved}
             onRemoved={onRemoved}
@@ -103,10 +105,11 @@ export function AccountSheet({ target, catalog, sellers, onClose, onSaved, onRem
   )
 }
 
-function AccountForm({ target, catalog, sellers, onClose, onSaved, onRemoved, onConnectStore }: {
+function AccountForm({ target, catalog, sellers, companies, onClose, onSaved, onRemoved, onConnectStore }: {
   target: SheetTarget
   catalog: MarketplaceCatalogEntry[]
   sellers: Seller[]
+  companies: GroupCompany[]
   onClose: () => void
   onSaved: (account: IntegrationAccount) => void
   onRemoved: (id: string) => void
@@ -124,6 +127,7 @@ function AccountForm({ target, catalog, sellers, onClose, onSaved, onRemoved, on
 
   const [tab, setTab] = useState<Tab>('geral')
   const [description, setDescription] = useState(account?.description ?? '')
+  const [companyId, setCompanyId] = useState(account?.companyId ?? companies[0]?.id ?? '')
   const [active, setActive] = useState(account?.active ?? true)
   const [s, setS] = useState<IntegrationSettings>(initial)
   // Campos numéricos editados como texto
@@ -186,7 +190,10 @@ function AccountForm({ target, catalog, sellers, onClose, onSaved, onRemoved, on
     if ('error' in built) { setTab(built.tab); toast.error(built.error); return }
 
     setBusy('save')
-    const payload = { description: description.trim(), active, settings: built.settings }
+    const payload = {
+      description: description.trim(), active, settings: built.settings,
+      ...(!account && companyId ? { companyId } : {}),
+    }
     const result = account
       ? await updateIntegrationAction(account.id, payload)
       : await createIntegrationAction(provider, payload)
@@ -270,6 +277,17 @@ function AccountForm({ target, catalog, sellers, onClose, onSaved, onRemoved, on
               </Field>
               <ToggleField label="Ativo" description="Conta pausada não importa pedidos nem sincroniza" checked={active} onChange={setActive} />
             </Grid>
+
+            {companies.length > 1 && (
+              <Field label="Empresa" hint={account ? 'Empresa que recebe os pedidos e o estoque desta loja' : 'Os pedidos e o estoque desta loja ficam nesta empresa'}>
+                <select
+                  value={companyId} disabled={!!account} onChange={(e) => setCompanyId(e.target.value)}
+                  className="h-9 w-full rounded-md border border-[#E2E8F0] bg-white px-3 text-[13px] text-synk-navy outline-none focus:border-synk-indigo disabled:bg-[#F8FAFC] disabled:text-[#64748B]"
+                >
+                  {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </Field>
+            )}
 
             <div className="rounded-lg border border-[#E2E8F0] p-4">
               <div className="flex items-center justify-between gap-3">

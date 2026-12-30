@@ -4,7 +4,7 @@ import { ApiError, apiPost } from '@/lib/api'
 import { SESSION_EXPIRED_PATH } from '@/lib/session-cookies'
 import type { IntegrationAccount } from '@/app/actions/integrations'
 
-const BACK = '/dashboard/configuracoes/integracoes'
+const BACK = '/dashboard/conta/integracoes'
 
 /**
  * Volta do login no Mercado Livre (a API repassa o navegador para cá).

@@ -40,8 +40,12 @@ export interface IntegrationSettings {
   contentDeclaration: { tradeName: string | null; cnpj: string | null; cep: string | null }
 }
 
+export interface GroupCompany { id: string; name: string; document: string | null }
+
 export interface IntegrationAccount {
   id: string
+  /** Empresa do grupo dona da loja (recebe pedidos e estoque) */
+  companyId: string
   provider: MarketplaceProvider
   description: string
   active: boolean
@@ -71,6 +75,8 @@ export interface MarketplaceCatalogEntry {
 
 export interface IntegrationsData {
   catalog: MarketplaceCatalogEntry[]
+  /** Empresas do grupo (principal primeiro) */
+  companies: GroupCompany[]
   accounts: IntegrationAccount[]
 }
 
@@ -78,6 +84,8 @@ export interface SaveIntegrationPayload {
   description: string
   active: boolean
   settings: IntegrationSettings
+  /** Só na criação: empresa dona da loja */
+  companyId?: string
 }
 
 type ActionError = { error: string }
@@ -94,7 +102,7 @@ export async function listIntegrationsAction(): Promise<IntegrationsData> {
     return await apiGet<IntegrationsData>('/integrations')
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect(SESSION_EXPIRED_PATH)
-    return { catalog: [], accounts: [] }
+    return { catalog: [], companies: [], accounts: [] }
   }
 }
 
@@ -169,6 +177,8 @@ export interface ProductImportSummary {
   errors: { sku: string; message: string }[]
   stockManaged: boolean
   stockError: string | null
+  /** Mercado Livre: anúncios no Full */
+  full?: number
 }
 
 /** Site próprio: vincula os produtos da loja pelo SKU e passa o estoque para o Synk. */

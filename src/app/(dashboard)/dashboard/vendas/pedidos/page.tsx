@@ -15,6 +15,7 @@ const PEDIDO_CONFIG = {
   editableStatuses: ['pendente'] as const,
   showNFe: true,
   showVendaRapida: true,
+  showFluxo: true,
 }
 
 export default async function PedidosPage() {
