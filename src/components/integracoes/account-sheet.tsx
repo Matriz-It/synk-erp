@@ -71,13 +71,15 @@ const toNumber = (s: string): number | null => {
 
 // ── Painel ───────────────────────────────────────────────────────
 
-export function AccountSheet({ target, catalog, sellers, onClose, onSaved, onRemoved }: {
+export function AccountSheet({ target, catalog, sellers, onClose, onSaved, onRemoved, onConnectStore }: {
   target: SheetTarget | null
   catalog: MarketplaceCatalogEntry[]
   sellers: Seller[]
   onClose: () => void
   onSaved: (account: IntegrationAccount) => void
   onRemoved: (id: string) => void
+  /** Site próprio: abre o formulário de URL + chave */
+  onConnectStore: (account: IntegrationAccount) => void
 }) {
   const key = target ? (target.mode === 'edit' ? target.account.id : `new-${target.catalog.provider}`) : 'none'
   return (
@@ -93,6 +95,7 @@ export function AccountSheet({ target, catalog, sellers, onClose, onSaved, onRem
             onClose={onClose}
             onSaved={onSaved}
             onRemoved={onRemoved}
+            onConnectStore={onConnectStore}
           />
         )}
       </SheetContent>
@@ -100,18 +103,20 @@ export function AccountSheet({ target, catalog, sellers, onClose, onSaved, onRem
   )
 }
 
-function AccountForm({ target, catalog, sellers, onClose, onSaved, onRemoved }: {
+function AccountForm({ target, catalog, sellers, onClose, onSaved, onRemoved, onConnectStore }: {
   target: SheetTarget
   catalog: MarketplaceCatalogEntry[]
   sellers: Seller[]
   onClose: () => void
   onSaved: (account: IntegrationAccount) => void
   onRemoved: (id: string) => void
+  onConnectStore: (account: IntegrationAccount) => void
 }) {
   const account = target.mode === 'edit' ? target.account : null
   const provider = account?.provider ?? (target.mode === 'create' ? target.catalog.provider : 'mercado_livre')
   const entry = catalog.find((c) => c.provider === provider)!
   const store = STORES[provider]
+  const isStore = provider === 'loja_propria'
 
   const initial: IntegrationSettings = account?.settings ?? {
     ...DEFAULT_SETTINGS, importStatuses: [...entry.defaultImportStatuses],
@@ -194,6 +199,7 @@ function AccountForm({ target, catalog, sellers, onClose, onSaved, onRemoved }: 
 
   async function connect() {
     if (!account) return
+    if (isStore) { onConnectStore(account); return }
     setBusy('connect')
     const result = await connectIntegrationAction(account.id)
     setBusy(null)
@@ -270,7 +276,11 @@ function AccountForm({ target, catalog, sellers, onClose, onSaved, onRemoved }: 
                 <div>
                   <p className="text-[13px] font-semibold text-synk-navy">Conexão com {entry.name}</p>
                   <p className="text-[12px] text-[#64748B]">
-                    {account ? 'Autorize o acesso do Synk à sua conta na loja.' : 'Salve a conta para poder conectá-la.'}
+                    {!account
+                      ? 'Salve a conta para poder conectá-la.'
+                      : isStore
+                        ? 'Informe a URL da API e a chave de integração geradas no painel do site.'
+                        : 'Autorize o acesso do Synk à sua conta na loja.'}
                   </p>
                 </div>
                 {account?.status === 'connected' ? (
@@ -288,13 +298,15 @@ function AccountForm({ target, catalog, sellers, onClose, onSaved, onRemoved }: 
                 )}
               </div>
               <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <ReadOnly label="Código da integração" value={account?.externalShopId ?? '—'} />
+                <ReadOnly label={isStore ? 'Endereço da loja' : 'Código da integração'} value={account?.externalShopId ?? '—'} />
                 <ReadOnly label="Conectada em" value={formatDateTime(account?.connectedAt ?? null)} />
                 <ReadOnly label="Última sincronização" value={formatDateTime(account?.lastSyncAt ?? null)} />
               </dl>
               <p className="mt-4 flex items-start gap-2 rounded-md bg-[#F8FAFC] px-3 py-2.5 text-[12px] leading-relaxed text-[#64748B]">
                 <KeyRound className="mt-0.5 size-3.5 shrink-0 text-synk-indigo" strokeWidth={1.5} />
-                Tokens e chaves de acesso são gerados automaticamente quando você conecta a conta e ficam guardados com segurança. Não é preciso copiar nenhuma chave.
+                {isStore
+                  ? 'A chave de integração e o segredo dos avisos automáticos ficam guardados criptografados. Para trocar a chave, gere outra no painel do site e conecte de novo.'
+                  : 'Tokens e chaves de acesso são gerados automaticamente quando você conecta a conta e ficam guardados com segurança. Não é preciso copiar nenhuma chave.'}
               </p>
             </div>
           </div>

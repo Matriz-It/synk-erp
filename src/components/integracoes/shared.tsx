@@ -1,5 +1,7 @@
 'use client'
 
+import type { LucideIcon } from 'lucide-react'
+import { Globe } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type {
   FreightModality, IntegrationStatus, LabelModel, MarketplaceProvider, OrderStatus,
@@ -11,6 +13,8 @@ export interface StoreInfo {
   mark: string
   /** Cores do quadrado da loja */
   tile: string
+  /** Ícone no lugar das iniciais */
+  icon?: LucideIcon
 }
 
 export const STORES: Record<MarketplaceProvider, StoreInfo> = {
@@ -28,6 +32,12 @@ export const STORES: Record<MarketplaceProvider, StoreInfo> = {
     description: 'Receba as vendas do TikTok Shop no ERP e atualize o estoque automaticamente.',
     mark: 'TT',
     tile: 'bg-[#0F0F0F] text-white',
+  },
+  loja_propria: {
+    description: 'Conecte o site da sua loja: produtos, estoque e pedidos controlados pelo Synk.',
+    mark: 'SP',
+    tile: 'bg-synk-indigo text-white',
+    icon: Globe,
   },
 }
 
@@ -65,7 +75,8 @@ export function formatDateTime(iso: string | null) {
   return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 }
 
-export function StoreTile({ store, size = 'md' }: { store: Pick<StoreInfo, 'mark' | 'tile'>; size?: 'sm' | 'md' }) {
+export function StoreTile({ store, size = 'md' }: { store: Pick<StoreInfo, 'mark' | 'tile' | 'icon'>; size?: 'sm' | 'md' }) {
+  const Icon = store.icon
   return (
     <span
       aria-hidden
@@ -75,7 +86,7 @@ export function StoreTile({ store, size = 'md' }: { store: Pick<StoreInfo, 'mark
         store.tile,
       )}
     >
-      {store.mark}
+      {Icon ? <Icon className={size === 'md' ? 'size-6' : 'size-[18px]'} strokeWidth={1.75} /> : store.mark}
     </span>
   )
 }

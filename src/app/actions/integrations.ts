@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { SESSION_EXPIRED_PATH } from '@/lib/session-cookies'
 import { apiDelete, apiGet, apiPatch, apiPost, ApiError } from '@/lib/api'
 
-export type MarketplaceProvider = 'mercado_livre' | 'shopee' | 'tiktok_shop'
+export type MarketplaceProvider = 'mercado_livre' | 'shopee' | 'tiktok_shop' | 'loja_propria'
 export type IntegrationStatus = 'disconnected' | 'connected' | 'error'
 export type OrderStatus = 'pendente' | 'em_andamento' | 'entregue' | 'concluido'
 export type FreightModality = '0' | '1' | '2' | '3' | '4' | '9'
@@ -49,6 +49,8 @@ export interface IntegrationAccount {
   shopName: string | null
   /** ID do vendedor/loja na plataforma ("Código da integração") */
   externalShopId: string | null
+  /** Site próprio: URL da API da loja */
+  apiUrl: string | null
   settings: IntegrationSettings
   connectedAt: string | null
   lastSyncAt: string | null
@@ -130,6 +132,26 @@ export async function connectIntegrationAction(
     return await apiPost<{ authorizationUrl: string }>(`/integrations/${id}/connect`, {})
   } catch (err) {
     return toError(err, 'Erro ao conectar a conta. Tente novamente.')
+  }
+}
+
+export interface StoreConnection {
+  account: IntegrationAccount
+  storeName: string
+  /** Conectou, mas algo pede atenção (ex.: avisos automáticos não entregues) */
+  warning: string | null
+}
+
+/** Site próprio: conecta pela URL da API de integração e pela chave gerada no painel da loja. */
+export async function connectStoreAction(
+  id: string,
+  apiUrl: string,
+  apiKey: string,
+): Promise<StoreConnection | ActionError> {
+  try {
+    return await apiPost<StoreConnection>(`/integrations/${id}/store-connection`, { apiUrl, apiKey })
+  } catch (err) {
+    return toError(err, 'Erro ao conectar a loja. Tente novamente.')
   }
 }
 

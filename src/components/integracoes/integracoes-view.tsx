@@ -15,6 +15,7 @@ import {
   type IntegrationAccount, type IntegrationSettings, type MarketplaceCatalogEntry, type MarketplaceProvider,
 } from '@/app/actions/integrations'
 import { AccountSheet, type Seller, type SheetTarget } from './account-sheet'
+import { ConnectStoreDialog } from './connect-store-dialog'
 import { STORES, StatusPill, StoreTile, formatDateTime } from './shared'
 
 /** Lojas previstas para as próximas etapas (só exibição). */
@@ -28,7 +29,7 @@ const COMING_SOON = [
 ]
 
 /** Página de cadastro de vendedor de cada loja ("Abrir uma loja no ..."). */
-const SELLER_SIGNUP: Record<MarketplaceProvider, string> = {
+const SELLER_SIGNUP: Partial<Record<MarketplaceProvider, string>> = {
   mercado_livre: 'https://www.mercadolivre.com.br/vender',
   shopee: 'https://seller.shopee.com.br',
   tiktok_shop: 'https://seller-br.tiktok.com',
@@ -61,6 +62,8 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [query, setQuery] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
+  /** Site próprio aguardando URL + chave */
+  const [storeTarget, setStoreTarget] = useState<IntegrationAccount | null>(null)
 
   const selectedEntry = catalog.find((c) => c.provider === selected) ?? null
   const connected = accounts.filter((a) => a.status === 'connected').length
@@ -88,6 +91,7 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
   }
 
   async function connect(account: IntegrationAccount) {
+    if (account.provider === 'loja_propria') { setStoreTarget(account); return }
     setBusyId(account.id)
     const result = await connectIntegrationAction(account.id)
     setBusyId(null)
@@ -180,7 +184,7 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
       <section className="rounded-lg border border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] px-5 py-4">
           <h2 className="font-display text-[16px] font-bold text-synk-navy">Integrações de lojas</h2>
-          {selectedEntry && (
+          {selectedEntry && SELLER_SIGNUP[selectedEntry.provider] && (
             <a
               href={SELLER_SIGNUP[selectedEntry.provider]} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-[13px] text-[#475569] hover:text-synk-indigo"
@@ -188,6 +192,9 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
               Abrir uma loja no {selectedEntry.name}
               <ExternalLink className="size-3.5" strokeWidth={1.75} />
             </a>
+          )}
+          {selectedEntry?.provider === 'loja_propria' && (
+            <span className="text-[13px] text-[#64748B]">Para sites que implementam a API Synk para lojas próprias</span>
           )}
         </header>
 
@@ -237,7 +244,11 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
                   <tr>
                     <td colSpan={7} className="px-4 py-12 text-center">
                       <p className="text-[13px] font-medium text-synk-navy">
-                        {ofPlatform.length === 0 ? `Nenhuma loja do ${selectedEntry?.name ?? 'marketplace'} conectada` : 'Nenhuma loja encontrada'}
+                        {ofPlatform.length === 0
+                          ? selectedEntry?.provider === 'loja_propria'
+                            ? 'Nenhum site próprio conectado'
+                            : `Nenhuma loja do ${selectedEntry?.name ?? 'marketplace'} conectada`
+                          : 'Nenhuma loja encontrada'}
                       </p>
                       <p className="mt-1 text-[12px] text-[#94A3B8]">
                         {ofPlatform.length === 0 ? 'Clique em "Conectar loja" para adicionar a primeira.' : 'Ajuste a busca ou o filtro.'}
@@ -316,8 +327,20 @@ export function IntegracoesView({ catalog, initialAccounts, sellers, notice }: {
         catalog={catalog}
         sellers={sellers}
         onClose={() => setTarget(null)}
-        onSaved={(a) => { upsert(a); setTarget((t) => (t?.mode === 'edit' ? { mode: 'edit', account: a } : t)) }}
+        onSaved={(a) => {
+          upsert(a)
+          // Site próprio recém-criado: segue direto para a URL + chave
+          if (target?.mode === 'create' && a.provider === 'loja_propria') setStoreTarget(a)
+          setTarget((t) => (t?.mode === 'edit' ? { mode: 'edit', account: a } : t))
+        }}
         onRemoved={(id) => setAccounts((list) => list.filter((a) => a.id !== id))}
+        onConnectStore={(a) => { setTarget(null); setStoreTarget(a) }}
+      />
+
+      <ConnectStoreDialog
+        account={storeTarget}
+        onClose={() => setStoreTarget(null)}
+        onConnected={upsert}
       />
     </div>
   )
